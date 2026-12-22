@@ -1,0 +1,12 @@
+# Personal account list
+accounts.txt
+
+# Secrets and local config
+.env*
+.claude/
+
+# Build output and logs
+node_modules/
+dist/
+build/
+*.log
