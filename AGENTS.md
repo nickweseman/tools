@@ -5,10 +5,10 @@ desktop app between Google accounts.
 
 ## Status (as of 2026-12-21)
 
-- Repo created from existing working scripts. No automated tests.
-- The UI's account list was moved out of `switch-agy-ui.ps1` into git-ignored `accounts.txt` so no
-  emails are committed. Checked by script parse and list loading only; the window and an actual
-  account switch were not run after the change.
+- Working. Public GitHub repo, default branch `master`. Nothing is deployed or hosted.
+- Nick ran the switcher on his PC on 2026-12-21, after the account list moved to `accounts.txt`, and
+  confirmed it works.
+- No automated tests; the scripts are checked by parsing them and running them by hand.
 
 ## Where work picks up next
 
@@ -33,7 +33,10 @@ Nothing in progress.
 
 ## Environment
 
-- Windows PowerShell 5.1.
+- Windows PowerShell 5.1. Run the UI with
+  `powershell -ExecutionPolicy Bypass -File .\switch-agy-ui.ps1`.
+- GitHub CLI (`gh`) was not installed as of 2026-12-21. Plain `git push` works through Git Credential
+  Manager.
 
 ## Decided: do not raise again
 
@@ -41,4 +44,11 @@ None yet.
 
 ## History
 
-- 2026-12-21: repo created.
+- 2026-12-21: repo created from three existing scripts (first commit `b2a6563`).
+  - Moved the hard-coded account emails out of `switch-agy-ui.ps1` into git-ignored `accounts.txt`,
+    because the repo is public. The window shows a message and exits if the list is missing or empty.
+    `capture-agy.ps1` and `switch-agy.ps1` were not changed.
+  - Added `.gitattributes`, `.gitignore`, `accounts.example.txt`, `AGENTS.md`, and `CLAUDE.md`. No
+    `SPEC.md`: there is no phased work to describe.
+  - Created the GitHub repo through the GitHub API with the saved Git login, with Nick's approval for
+    that one use. Ask again before using that login for anything beyond normal Git operations.
