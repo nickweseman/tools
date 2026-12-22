@@ -40,7 +40,10 @@ Nothing in progress.
 
 ## Decided: do not raise again
 
-None yet.
+- Sharing one Cloudflare connector login across Antigravity accounts: declined 2026-12-21. Antigravity
+  stores that login per account, and it lasts about 30 days (per Cloudflare's public server code), so
+  Nick will sign in once a month on each account. Do not add API-token or credential-copying
+  workarounds to the switcher.
 
 ## History
 
