@@ -6,8 +6,8 @@ desktop app between Google accounts and show the quota left on each one and on t
 ## Status (as of 2026-12-31)
 
 - Public GitHub repo, default branch `master`. Nothing is deployed or hosted.
-- **Switching currently ends signed out in Antigravity 2.43.1** (seen 2026-12-31 on two accounts, with the
-  script before and after that day's fix). See "Where work picks up next".
+- **Switching ended signed out in Antigravity 2.43.1 on 2026-12-31**, with the script before and after that
+  day's fix. Probably caused by an agent's test, not by either script. See "Where work picks up next".
 - Capture and re-save now accept only credentials Antigravity wrote itself (added 2026-12-31).
 - Nick ran the switcher on his PC on 2026-12-21, after the account list moved to `accounts.txt`, and
   confirmed it works.
@@ -19,21 +19,19 @@ desktop app between Google accounts and show the quota left on each one and on t
 
 ## Where work picks up next
 
-Needs Nick's decision: `switch-agy.ps1` restores the capture to `gemini:antigravity-unified` but leaves
-`agy-switch`'s own token in `gemini:antigravity` (the legacy slot). Observed 2026-12-31:
+Waiting for Nick to sign in to Antigravity once (Continue with Google) and run `capture-agy.ps1`. Then retest
+a round trip between two accounts (acceptance A4 of the 2026-12-31 task). `switch-agy.ps1` was not changed
+for this.
 
-- Antigravity's log says the token "lacks https://www.googleapis.com/auth/aicode", then it signs the account
-  out and empties the legacy slot. The binary contains the name `sign-out-missing-aicode-scope`. The app had
-  not been updated since 2026-12-23, so this may have been turned on remotely (not confirmed).
-- With a genuine unified credential and no legacy credential, the app had no sign-in token.
-- With the genuine token copied into the legacy slot (`token` and `auth_method` fields only), the app kept
-  the token and did not sign out. Tried by hand on one account. Its log also said `reason=ineligible
-  valid=false` for `get_auth_status`, which is unexplained, so a working sign-in is not confirmed.
-
-Proposed, not approved: when a capture exists, also write its token to the legacy slot. Check first that the
-app window really is signed in that way, and that the `agy` command-line tool still works, since `agy-switch`
-manages that login too. Until then a round trip without a login prompt (acceptance A4 of the 2026-12-31
-task) fails.
+- Antigravity has two sign-in modes: unified (`gemini:antigravity-unified`) and legacy (`gemini:antigravity`).
+- At 14:34:55 on 2026-12-31 an agent's test launched the app with a deliberately expired transformed
+  credential. The app was in unified mode, rejected it and signed out. Every later launch used the legacy
+  slot, where `agy-switch`'s token lacks the `aicode` scope, so the app signed out again and emptied that slot.
+- Likely cause (not confirmed): that sign-out cleared the app's memory of the last login type. Its binary has
+  a `recordSavedHint` function in the unified login code. Launch options and app version did not change. If a
+  real login does not fix switching, this theory is wrong; look again.
+- If a legacy slot is emptied, `agy` loses its login. Restore it without touching the app:
+  `agy-switch switch <email> --target agy`.
 
 Also open: a fresh "Continue with Google" login followed by `capture-agy.ps1` has not been run since the fix.
 It was tested with the credential from a real login made earlier on 2026-12-31.
@@ -60,6 +58,9 @@ It was tested with the credential from a real login made earlier on 2026-12-31.
   current account back.
 - Never save or overwrite a capture unless `Get-CredentialOrigin` returns `genuine`, and never print
   "genuine" otherwise.
+- Never put the genuine (unified) token in the legacy slot. Tried 2026-12-31: `agy` then fails with "Client is
+  not eligible for Gemini Code Assist for individuals". The legacy slot must hold `agy-switch`'s token.
+- Don't launch Antigravity with an expired or invalid credential as a test; it changes how later launches sign in.
 - When testing credentials, never print token values, including in errors. Don't name a PowerShell helper `H`
   or any other built-in alias: the alias runs instead, and its error prints the arguments (2026-12-31).
 - Quota readers must not read or store sign-in tokens; they only call `agy-switch` and Claude Code.
