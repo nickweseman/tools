@@ -6,8 +6,8 @@ desktop app between Google accounts and show the quota left on each one and on t
 ## Status (as of 2026-12-31)
 
 - Public GitHub repo, default branch `master`. Nothing is deployed or hosted.
-- **Switching ended signed out in Antigravity 2.43.1 on 2026-12-31**, with the script before and after that
-  day's fix. Probably caused by an agent's test, not by either script. See "Where work picks up next".
+- Working. On 2026-12-31, after a real login and capture by Nick, a switch between two accounts and back kept
+  Antigravity signed in (its log said `valid=true` each time) and `agy usage` worked.
 - Capture and re-save now accept only credentials Antigravity wrote itself (added 2026-12-31).
 - Nick ran the switcher on his PC on 2026-12-21, after the account list moved to `accounts.txt`, and
   confirmed it works.
@@ -19,22 +19,8 @@ desktop app between Google accounts and show the quota left on each one and on t
 
 ## Where work picks up next
 
-Waiting for Nick to sign in to Antigravity once (Continue with Google) and run `capture-agy.ps1`. Then retest
-a round trip between two accounts (acceptance A4 of the 2026-12-31 task). `switch-agy.ps1` was not changed
-for this.
-
-- Antigravity has two sign-in modes: unified (`gemini:antigravity-unified`) and legacy (`gemini:antigravity`).
-- At 14:34:55 on 2026-12-31 an agent's test launched the app with a deliberately expired transformed
-  credential. The app was in unified mode, rejected it and signed out. Every later launch used the legacy
-  slot, where `agy-switch`'s token lacks the `aicode` scope, so the app signed out again and emptied that slot.
-- Likely cause (not confirmed): that sign-out cleared the app's memory of the last login type. Its binary has
-  a `recordSavedHint` function in the unified login code. Launch options and app version did not change. If a
-  real login does not fix switching, this theory is wrong; look again.
-- If a legacy slot is emptied, `agy` loses its login. Restore it without touching the app:
-  `agy-switch switch <email> --target agy`.
-
-Also open: a fresh "Continue with Google" login followed by `capture-agy.ps1` has not been run since the fix.
-It was tested with the credential from a real login made earlier on 2026-12-31.
+Nothing in progress in the code. Nick still has to revoke the Google tokens an agent's faulty check printed into
+its own session on 2026-12-31, then sign in to `agy-switch` and Antigravity again and recapture each account.
 
 ## Layout
 
@@ -101,6 +87,11 @@ It was tested with the credential from a real login made earlier on 2026-12-31.
     credential left that account's capture unchanged by hash.
   - An expired transformed credential gave `unauthorized_client`; the app signed out and did not rewrite it.
   - All captures matched their starting hashes afterwards.
+  - During testing, Antigravity began signing out after every switch. An agent had launched it with a deliberately
+    expired credential; it signed out and then used the legacy slot, where `agy-switch`'s token lacks the `aicode`
+    scope. One real "Continue with Google" login fixed it, with no script change. Why it changed slots is a guess:
+    that sign-out probably cleared its record of the last login type. If `agy` loses its login, run
+    `agy-switch switch <email> --target agy`.
   - The maker_checker repo's `runner/accounts.py` (`switch_agy_headless`) has the same unchecked re-save. Not
     changed here.
 - 2026-12-27: added quota to the switcher window at Nick's request.
