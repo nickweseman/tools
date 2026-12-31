@@ -3,9 +3,12 @@
 Small personal Windows utility scripts. Currently: PowerShell scripts that switch the Antigravity
 desktop app between Google accounts and show the quota left on each one and on the Claude account.
 
-## Status (as of 2026-12-27)
+## Status (as of 2026-12-31)
 
-- Working. Public GitHub repo, default branch `master`. Nothing is deployed or hosted.
+- Public GitHub repo, default branch `master`. Nothing is deployed or hosted.
+- **Switching currently ends signed out in Antigravity 2.43.1** (seen 2026-12-31 on two accounts, with the
+  script before and after that day's fix). See "Where work picks up next".
+- Capture and re-save now accept only credentials Antigravity wrote itself (added 2026-12-31).
 - Nick ran the switcher on his PC on 2026-12-21, after the account list moved to `accounts.txt`, and
   confirmed it works.
 - The window also shows quota (added 2026-12-27). Antigravity figures were checked live for all three
@@ -16,7 +19,24 @@ desktop app between Google accounts and show the quota left on each one and on t
 
 ## Where work picks up next
 
-Nothing in progress.
+Needs Nick's decision: `switch-agy.ps1` restores the capture to `gemini:antigravity-unified` but leaves
+`agy-switch`'s own token in `gemini:antigravity` (the legacy slot). Observed 2026-12-31:
+
+- Antigravity's log says the token "lacks https://www.googleapis.com/auth/aicode", then it signs the account
+  out and empties the legacy slot. The binary contains the name `sign-out-missing-aicode-scope`. The app had
+  not been updated since 2026-12-23, so this may have been turned on remotely (not confirmed).
+- With a genuine unified credential and no legacy credential, the app had no sign-in token.
+- With the genuine token copied into the legacy slot (`token` and `auth_method` fields only), the app kept
+  the token and did not sign out. Tried by hand on one account. Its log also said `reason=ineligible
+  valid=false` for `get_auth_status`, which is unexplained, so a working sign-in is not confirmed.
+
+Proposed, not approved: when a capture exists, also write its token to the legacy slot. Check first that the
+app window really is signed in that way, and that the `agy` command-line tool still works, since `agy-switch`
+manages that login too. Until then a round trip without a login prompt (acceptance A4 of the 2026-12-31
+task) fails.
+
+Also open: a fresh "Continue with Google" login followed by `capture-agy.ps1` has not been run since the fix.
+It was tested with the credential from a real login made earlier on 2026-12-31.
 
 ## Layout
 
@@ -24,10 +44,12 @@ Nothing in progress.
   Shows quota left per account, loaded on background threads.
 - `quota.ps1`: quota readers, dot-sourced by the window. Antigravity: `agy-switch refresh` then
   `agy-switch quota`. Claude: `claude -p "/usage"`, which is answered locally and uses no quota.
+- `credential-check.ps1`: decides whether a credential is genuine; dot-sourced by the two scripts below. Its
+  header holds the findings and the check's limits.
 - `switch-agy.ps1 <email>`: closes Antigravity, swaps its stored credential, relaunches it.
   Requires AntiGravity Switch at `%LOCALAPPDATA%\agy-switch\agy-switch.exe`.
 - `capture-agy.ps1 <email>`: after a manual login, saves that account's credential so later switches
-  can restore it.
+  can restore it. Refuses, saving nothing, unless the credential is verified genuine.
 - `accounts.txt` (git-ignored): one email per line, in button order. Copy `accounts.example.txt`.
 
 ## Rules (do not regress)
@@ -36,7 +58,10 @@ Nothing in progress.
   Credential Manager; account emails stay in `accounts.txt`.
 - `switch-agy.ps1` must close Antigravity before touching credentials, or the app can write its
   current account back.
-- Never overwrite a captured credential with a transformed legacy token.
+- Never save or overwrite a capture unless `Get-CredentialOrigin` returns `genuine`, and never print
+  "genuine" otherwise.
+- When testing credentials, never print token values, including in errors. Don't name a PowerShell helper `H`
+  or any other built-in alias: the alias runs instead, and its error prints the arguments (2026-12-31).
 - Quota readers must not read or store sign-in tokens; they only call `agy-switch` and Claude Code.
 - Show missing or old quota figures as unavailable or old, never as current.
 - A switch must wait for a running `agy-switch refresh` to finish.
@@ -66,6 +91,17 @@ Nothing in progress.
 
 ## History
 
+- 2026-12-31: `capture-agy.ps1` called every credential genuine, including the temporary one `switch-agy.ps1`
+  builds when no capture exists. The outgoing re-save in `switch-agy.ps1` had the same hole.
+  - Genuine credentials have `writer_id` and no `id_token`; transformed ones have no `writer_id` and an
+    `id_token` issued to `agy-switch`'s OAuth client. The blob is enough, so no provenance marker was added.
+  - Reproduced with the old script, then tested the new one: transformed (with and without an existing
+    capture), unverified, wrong email, missing and genuine credentials. Switching away from a transformed
+    credential left that account's capture unchanged by hash.
+  - An expired transformed credential gave `unauthorized_client`; the app signed out and did not rewrite it.
+  - All captures matched their starting hashes afterwards.
+  - The maker_checker repo's `runner/accounts.py` (`switch_agy_headless`) has the same unchecked re-save. Not
+    changed here.
 - 2026-12-27: added quota to the switcher window at Nick's request.
   - Antigravity figures come from `agy-switch`, which already had quota commands. Its cache was empty, so
     each load runs `refresh` first. If that fails, cached figures are shown and labelled old.

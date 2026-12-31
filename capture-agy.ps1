@@ -1,4 +1,8 @@
+# Saves the active Antigravity credential so switch-agy.ps1 can restore it later. Run it after a real
+# "Continue with Google" login. Refuses anything Antigravity did not write itself (see credential-check.ps1).
 param([Parameter(Mandatory=$true)][string]$Email)
+
+. "$PSScriptRoot\credential-check.ps1"
 
 if (-not ([System.Management.Automation.PSTypeName]'Cred').Type) {
 Add-Type @"
@@ -48,6 +52,13 @@ if (-not $bytes) { throw "No unified credential found - log in manually first" }
 $json = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
 if ($json.id_token_email -ne $Email) {
   throw "Current unified credential is for $($json.id_token_email), not $Email - aborting"
+}
+$origin = Get-CredentialOrigin $json
+if ($origin -eq 'transformed') {
+  throw "Nothing was saved. The current credential for $Email is a temporary TRANSFORMED one, not Antigravity's own, and stops working within about an hour. In Antigravity, sign in for real first (Continue with Google / Log back in), then run this again."
+}
+if ($origin -ne 'genuine') {
+  throw "Nothing was saved. Could not verify that Antigravity itself issued the current credential for $Email. In Antigravity, sign in for real first (Continue with Google / Log back in), then run this again."
 }
 Write-CredBytes "gemini:antigravity-unified-$Email" "antigravity-unified" $bytes
 "Captured genuine unified credential for $Email"

@@ -1,5 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$Email)
 
+. "$PSScriptRoot\credential-check.ps1"
+
 if (-not ([System.Management.Automation.PSTypeName]'Cred').Type) {
 Add-Type @"
 using System;
@@ -55,15 +57,19 @@ Get-Process | Where-Object { $_.ProcessName -match "antigravity" } | Stop-Proces
 Start-Sleep -Seconds 2
 
 # Re-save outgoing account's unified credential if a capture exists for it
-# (refresh tokens can rotate during use; never overwrite a capture with a transformed token)
+# (refresh tokens can rotate during use; only a verified genuine credential may overwrite a capture)
 $current = Read-CredBytes "gemini:antigravity-unified"
 if ($current) {
   try {
     $curJson = [Text.Encoding]::UTF8.GetString($current) | ConvertFrom-Json
     $curEmail = $curJson.id_token_email
     if ($curEmail -and (Read-CredBytes "gemini:antigravity-unified-$curEmail")) {
-      Write-CredBytes "gemini:antigravity-unified-$curEmail" "antigravity-unified" $current
-      "Re-saved outgoing credential for $curEmail"
+      if ((Get-CredentialOrigin $curJson) -eq 'genuine') {
+        Write-CredBytes "gemini:antigravity-unified-$curEmail" "antigravity-unified" $current
+        "Re-saved outgoing credential for $curEmail"
+      } else {
+        "Kept the existing capture for $curEmail (the active credential is not a verified genuine one)"
+      }
     }
   } catch {}
 }
